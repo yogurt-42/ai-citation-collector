@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 语法检查（node --check）
+        run: |
+          fail=0
+          while IFS= read -r file; do
+            if ! node --check "$file"; then
+              echo "::error file=$file::语法检查失败"
+              fail=1
+            fi
+          done < <(find extensions -name '*.js' -not -path '*/vendor/*' | sort)
+          exit $fail
+
+      - name: manifest 校验
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const dirs = ["match", "collect", "suite"];
+          let bad = 0;
+          for (const dir of dirs) {
+            const path = `extensions/${dir}/manifest.json`;
+            let m;
+            try { m = JSON.parse(fs.readFileSync(path, "utf8")); }
+            catch (e) { console.error(`✗ ${path}: JSON 解析失败 - ${e.message}`); bad = 1; continue; }
+            if (m.manifest_version !== 3) { console.error(`✗ ${path}: manifest_version 必须是 3`); bad = 1; }
+            if (!m.name) { console.error(`✗ ${path}: 缺少 name`); bad = 1; }
+            if (!/^\d+\.\d+\.\d+$/.test(String(m.version || ""))) { console.error(`✗ ${path}: version 必须是 x.y.z`); bad = 1; }
+            console.log(`✓ ${dir}/manifest.json  ${m.name} ${m.version}`);
+          }
+          process.exit(bad);
+          '
+
+      - name: 重复文件一致性
+        run: node scripts/check-sync.mjs
+
+      - name: 打包（仅在 tag 上）
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -e
+          mkdir -p dist
+          for pair in "suite:doubao-citation-suite-extension" "match:doubao-citation-match-extension" "collect:doubao-batch-capture-extension"; do
+            dir="${pair%%:*}"; name="${pair##*:}"
+            (cd "extensions/$dir" && zip -qr "../../dist/${name}-${GITHUB_REF_NAME}.zip" . -x '*.DS_Store')
+          done
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: extension-zips
+          path: dist/*.zip

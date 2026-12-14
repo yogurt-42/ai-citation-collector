@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>豆包文章引用匹配</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+  <header class="popup-head">
+    <div class="logo" aria-hidden="true"></div>
+    <div class="brand">豆包文章引用匹配</div>
+    <div id="worker-state" class="worker-state"><i></i><span>检查中</span></div>
+  </header>
+  <main class="popup-body">
+    <div id="p-error" class="p-error hidden" role="alert"></div>
+    <section id="p-empty" class="p-empty hidden">
+      <b>还没有匹配任务</b>
+      <p>导入文章表格并选择已完成的采集批次，检查结果会集中展示在工作台。</p>
+    </section>
+
+    <section id="p-live" class="hidden">
+      <div id="p-status" class="p-status"></div>
+      <div class="p-num"><b id="p-cited">0</b><span id="p-total">/ 0</span></div>
+      <div class="p-caption">已引用 / 文章总数</div>
+      <div id="p-bar" class="p-bar hidden"><i id="p-bar-fill"></i></div>
+      <div id="p-title" class="p-title clamp"></div>
+      <div id="p-meta" class="p-meta"></div>
+      <div id="p-stats" class="p-queue"></div>
+    </section>
+
+    <div class="p-actions"><button id="p-new" class="ob">新建匹配</button></div>
+    <button id="p-open" class="pb p-open">打开工作台</button>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

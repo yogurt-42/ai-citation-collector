@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>豆包文章引用匹配</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo" aria-hidden="true"></div>
+    <div class="brand">豆包文章引用匹配</div>
+    <div id="worker-state" class="worker-state"><i></i><span>正在检查采集插件</span></div>
+    <div class="spacer"></div>
+    <button id="refresh-collector-header" class="tb">刷新连接</button>
+    <button id="new-task" class="pb">＋ 新建匹配</button>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <section class="side-group">
+        <div class="side-head"><span>匹配历史</span><span id="history-count"></span></div>
+        <div id="history-list"></div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div id="pending-banner" class="banner info hidden">
+        <div class="txt"><b id="pending-title">正在创建匹配任务</b><p id="pending-text">文章和来源批次已提交，请在左侧查看实时进度。</p></div>
+      </div>
+
+      <section id="empty" class="empty hidden">
+        <h2 id="empty-title">还没有匹配任务</h2>
+        <p id="empty-text">导入文章表格，再选择采集扩展中已完成的批次，即可检查文章是否出现在豆包回答的参考资料中。</p>
+        <button id="empty-new" class="pb">新建匹配</button>
+      </section>
+
+      <section id="view" class="view hidden">
+        <div class="top">
+          <div class="l">
+            <h1 id="title" class="clamp"></h1>
+            <div id="meta" class="sub"></div>
+          </div>
+          <div class="acts">
+            <button id="delete-job" class="tb danger">删除</button>
+            <button id="export-job" class="ob">导出 Excel</button>
+          </div>
+        </div>
+
+        <div id="banner" class="banner hidden">
+          <div class="txt"><b id="banner-title"></b><p id="banner-text"></p></div>
+        </div>
+
+        <div class="prog">
+          <div class="big">
+            <div class="n"><em id="cited-num"></em><span id="article-num"></span></div>
+            <div class="kv">
+              <div><b id="kv-uncited"></b>未被引用</div>
+              <div><b id="kv-batches"></b>来源批次</div>
+              <div><b id="kv-links"></b>参考链接</div>
+            </div>
+          </div>
+          <div id="result-caption" class="result-caption">已引用 / 文章总数</div>
+          <div id="progress-wrap" class="progress-wrap hidden">
+            <div class="bar"><i id="progress-fill"></i></div>
+            <div class="cur"><div class="q"><span id="phase-label"></span><em id="progress-label"></em></div></div>
+          </div>
+        </div>
+
+        <section id="source-summary" class="source-summary">
+          <div class="sec-head"><h3>来源批次（按匹配顺序）</h3><span id="task-summary" class="muted"></span></div>
+          <div id="source-list" class="batch-summary-list"></div>
+        </section>
+
+        <div class="list">
+          <div class="tools">
+            <div id="tabs" class="tabs"></div>
+            <label class="search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+              <input id="search" type="search" placeholder="搜索文章 ID、标题或关键词">
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>文章</th><th>状态</th><th>累计次数</th><th>命中关键词</th><th></th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="new-dialog" class="drawer" aria-labelledby="new-title">
+    <div class="dlg-head"><h2 id="new-title">新建匹配</h2><button class="close" data-close aria-label="关闭">×</button></div>
+    <div class="dlg-body">
+      <label class="field first">任务名称<input id="task-name" maxlength="80" placeholder="例如：12 月文章引用检测"></label>
+
+      <div class="field">
+        <div class="lab"><span>文章表格</span><span>xlsx / csv / tsv</span></div>
+        <label class="file-box" for="article-file">
+          <span id="file-label">选择文章表格</span>
+          <input id="article-file" type="file" accept=".xlsx,.csv,.tsv">
+        </label>
+        <div id="import-summary" class="countline empty">需包含文章ID、文章标题、发布状态、发布时间、发布链接五列表头</div>
+      </div>
+
+      <section class="drawer-section">
+        <div class="sec-head"><h3>采集插件</h3><button id="refresh-collector" class="link">刷新</button></div>
+        <div id="collector-state" class="collector-card"><i></i><span>正在检查连接状态</span></div>
+      </section>
+
+      <section class="drawer-section">
+        <div class="sec-head"><h3>选择已完成批次</h3><span id="selected-count" class="muted">已选 0 个</span></div>
+        <label class="batch-search"><input id="batch-search" type="search" placeholder="搜索批次标题或名称"></label>
+        <label class="select-all"><input id="select-all" type="checkbox"><span>全选当前列表</span></label>
+        <div id="batch-list" class="batch-list"></div>
+        <div class="hint">按列表顺序依次匹配；只读取采集结果，不会修改原批次。</div>
+      </section>
+    </div>
+    <div class="dlg-foot">
+      <div id="new-note" class="note">请选择文章表格和至少一个来源批次</div>
+      <button class="ob" data-close>取消</button>
+      <button id="submit-new" class="pb" disabled>开始匹配</button>
+    </div>
+  </dialog>
+
+  <dialog id="article-dialog" class="modal article-modal" aria-labelledby="detail-title">
+    <div class="dlg-head"><h2 id="detail-title"></h2><button class="close" data-close aria-label="关闭">×</button></div>
+    <div id="detail-meta" class="detail-meta"></div>
+    <div class="dlg-body">
+      <section class="detail-section"><div class="sec-head"><h3>发布链接</h3></div><div id="detail-publish" class="detail-link"></div></section>
+      <section class="detail-section"><div class="sec-head"><h3>首次命中</h3></div><div id="detail-first" class="first-hit"></div></section>
+      <section class="detail-section"><div class="sec-head"><h3>关键词统计</h3><span id="keyword-count" class="muted"></span></div><div id="detail-keywords" class="keyword-stats"></div></section>
+      <section class="detail-section"><div class="sec-head"><h3>全部证据</h3><span id="evidence-count" class="muted"></span></div><div id="detail-evidence" class="evidence-list"></div></section>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="article-import.js"></script>
+  <script src="exporter.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

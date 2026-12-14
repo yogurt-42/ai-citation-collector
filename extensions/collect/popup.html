@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>豆包批量采集</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+  <header class="popup-head">
+    <div class="logo"></div>
+    <div class="brand">豆包批量采集</div>
+    <div id="worker-state" class="worker-state"><i></i><span></span></div>
+  </header>
+  <main class="popup-body">
+    <section id="p-empty" class="p-empty hidden">
+      <b>没有正在运行的任务</b>
+      <p>新建任务后会在后台小窗里一题一题地跑，跑完或需要你处理时会提醒你。</p>
+    </section>
+
+    <section id="p-live" class="hidden">
+      <div id="p-banner" class="banner hidden">
+        <b id="p-banner-title"></b>
+        <p id="p-banner-text"></p>
+        <div class="row"><button id="p-verify" class="dark-link">去验证</button><button id="p-resolved" class="dark-link quiet"></button></div>
+      </div>
+      <div class="p-num"><b id="p-done"></b><span id="p-total"></span></div>
+      <div id="p-bar" class="p-bar"><i id="p-bar-fill"></i></div>
+      <div id="p-title" class="p-title clamp"></div>
+      <div id="p-meta" class="p-meta"></div>
+    </section>
+
+    <div id="p-queue" class="p-queue hidden"></div>
+
+    <div class="p-actions">
+      <button id="p-toggle" class="ob hidden"></button>
+      <button id="p-new" class="ob">新建任务</button>
+    </div>
+    <button id="p-open" class="pb p-open">打开工作台</button>
+  </main>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

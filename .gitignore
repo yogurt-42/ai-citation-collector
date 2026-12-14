@@ -1,0 +1,15 @@
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 依赖（目前没有构建步骤，预留）
+node_modules/
+
+# 打包产物走 Release，不进仓库
+dist/
+*.zip
+
+# 本地调试产物
+*.log
+*.tmp

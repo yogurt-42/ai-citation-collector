@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "豆包批量采集",
+  "version": "1.2.0",
+  "description": "在后台串行批量提问豆包，支持任务排队，保存思考过程、信源标题与链接、最终回答，一键导出 ZIP。",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabs", "windows", "storage", "unlimitedStorage", "alarms", "downloads", "scripting", "notifications", "offscreen"],
+  "host_permissions": ["https://www.doubao.com/*", "https://doubao.com/*"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "豆包批量采集",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.doubao.com/chat/*", "https://doubao.com/chat/*"],
+      "js": ["shared.js", "page-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.doubao.com/chat/*", "https://doubao.com/chat/*"],
+      "js": ["shared.js", "selectors.js", "extractor.js", "content.js"],
+      "run_at": "document_idle",
+      "world": "ISOLATED"
+    }
+  ]
+}

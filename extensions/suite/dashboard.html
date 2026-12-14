@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>豆包采集匹配</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo" aria-hidden="true"></div>
+    <div class="brand">豆包采集匹配</div>
+    <div id="worker-state" class="worker-state"><i></i><span>正在读取状态</span></div>
+    <div class="spacer"></div>
+    <button id="open-worker" class="tb">打开豆包小窗</button>
+    <button id="minimize-worker" class="tb">收起小窗</button>
+    <button id="open-tutorial" class="tb tutorial-entry">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H11v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 4.5A2.5 2.5 0 0 0 17.5 2H13v17h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>
+      <span>使用教程</span>
+    </button>
+    <button id="open-settings" class="tb">设置</button>
+    <button id="new-project" class="pb">＋ 上传新表格</button>
+  </header>
+
+  <div class="layout">
+    <aside class="side" aria-label="项目列表">
+      <div class="side-head"><span>我的项目</span><span id="project-count"></span></div>
+      <div id="project-list"></div>
+    </aside>
+
+    <main class="main">
+      <section id="empty" class="empty hidden">
+        <div class="empty-mark" aria-hidden="true">文</div>
+        <h1>看看豆包有没有引用你的文章</h1>
+        <p>上传文章表格，添加想检测的关键词。剩下的采集和引用结果整理会自动完成。</p>
+        <button id="empty-new" class="pb large">上传文章表格，开始</button>
+        <button id="empty-template" class="link template-link">下载表格模板</button>
+      </section>
+
+      <section id="view" class="view hidden">
+        <div class="top">
+          <div class="l">
+            <h1 id="title" class="clamp"></h1>
+            <div id="meta" class="sub"></div>
+          </div>
+          <div class="acts">
+            <button id="delete-project" class="tb danger">删除项目</button>
+            <button id="export-job" class="ob">导出结果</button>
+            <button id="add-keywords" class="pb">添加关键词并开始</button>
+          </div>
+        </div>
+
+        <ol id="steps" class="journey" aria-label="检测步骤">
+          <li data-step="upload"><span>1</span><b>上传表格</b></li>
+          <li data-step="keywords"><span>2</span><b>添加关键词</b></li>
+          <li data-step="auto"><span>3</span><b>自动采集并匹配</b></li>
+          <li data-step="export"><span>4</span><b>导出结果</b></li>
+        </ol>
+
+        <div id="banner" class="banner hidden" role="alert">
+          <div class="txt"><b id="banner-title"></b><p id="banner-text"></p></div>
+          <div id="banner-actions" class="row"></div>
+        </div>
+
+        <section class="prog" aria-label="项目结果概况">
+          <div class="big">
+            <div class="n"><em id="cited-num">0</em><span id="article-num">/ 0</span></div>
+            <div class="kv">
+              <div><b id="kv-uncited">0</b>未引用</div>
+              <div><b id="kv-keywords">0 / 0</b>关键词完成 / 总数</div>
+              <div><b id="kv-links">0</b>参考链接</div>
+            </div>
+          </div>
+          <div class="result-caption">已引用 / 文章总数</div>
+          <div class="current-line">
+            <span id="current-status" class="status-pill" aria-live="polite">等待添加关键词</span>
+            <span id="progress-label" class="muted"></span>
+          </div>
+          <div id="project-progress-wrap" class="progress-wrap hidden">
+            <div id="project-progress" class="bar" role="progressbar" aria-label="关键词处理进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="project-progress-fill"></i></div>
+          </div>
+        </section>
+
+        <section id="batch-section" class="batch-section">
+          <div class="section-heading"><div><h2>采集记录</h2><p>每次添加的关键词会按顺序自动处理，结果会持续汇总到下方文章。</p></div></div>
+          <div id="batch-list" class="batch-list"></div>
+        </section>
+
+        <section class="list" aria-label="文章检测结果">
+          <div class="section-heading compact"><div><h2>文章结果</h2><p>点击文章可查看每次命中的证据和原豆包对话。</p></div></div>
+          <div class="tools">
+            <div id="tabs" class="tabs" role="tablist" aria-label="按引用状态筛选"></div>
+            <label class="search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+              <input id="search" type="search" placeholder="搜索文章 ID、标题或关键词" aria-label="搜索文章 ID、标题或关键词">
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">文章</th><th scope="col">引用状态</th><th scope="col">累计次数</th><th scope="col">命中关键词</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="create-dialog" class="drawer create-drawer" aria-labelledby="create-title">
+    <div class="dlg-head"><div><h2 id="create-title">上传文章表格</h2><p>第一步，先告诉我们要检测哪些文章。</p></div><button class="close" data-close aria-label="关闭上传窗口">×</button></div>
+    <div class="dlg-body">
+      <label id="file-drop" class="file-drop" for="article-file">
+        <span class="upload-icon" aria-hidden="true">＋</span>
+        <strong id="file-label">把表格拖到这里，或点击选择</strong>
+        <span id="file-help">支持 xlsx、csv、tsv；只读取第一张工作表</span>
+        <input id="article-file" type="file" accept=".xlsx,.csv,.tsv">
+      </label>
+      <div id="import-summary" class="countline empty" aria-live="polite">表格需包含下面五列，发布成功且填写链接的文章才能检测</div>
+      <div class="sample-table" aria-label="表格格式示例">
+        <div class="sample-title">表格示例</div>
+        <div class="table-wrap"><table><thead><tr><th>文章ID</th><th>文章标题</th><th>发布状态</th><th>发布时间</th><th>发布链接</th></tr></thead><tbody><tr><td>A001</td><td>示例文章</td><td>发布成功</td><td>2026-01-01</td><td>https://…</td></tr></tbody></table></div>
+      </div>
+      <button id="create-template" class="link template-download">没有现成表格？下载模板</button>
+      <label class="field">项目名称<input id="project-name" maxlength="80" placeholder="默认使用文件名" autocomplete="off"></label>
+      <p class="hint">只有“发布状态”为“发布成功”且带发布链接的行会进入检测，其余行会安全跳过。</p>
+    </div>
+    <div class="dlg-foot stacked-mobile">
+      <div class="note-wrap"><div id="create-error" class="form-error" role="alert"></div><div id="create-note" class="note">上传后，下一步添加关键词</div></div>
+      <button class="ob" data-close>取消</button>
+      <button id="submit-create" class="pb" disabled>创建项目，添加关键词</button>
+    </div>
+  </dialog>
+
+  <dialog id="keyword-dialog" class="drawer" aria-labelledby="keyword-title">
+    <div class="dlg-head"><div><h2 id="keyword-title">添加关键词</h2><p id="keyword-project-name"></p></div><button class="close" data-close aria-label="关闭关键词窗口">×</button></div>
+    <div class="dlg-body">
+      <div class="lab"><span>想检测哪些搜索词？每行一个</span><span>Ctrl + Enter 提交</span></div>
+      <textarea id="keywords" class="ta" spellcheck="false" placeholder="例如：&#10;成都黄金回收哪家价格高？&#10;成都奢侈品回收靠谱的店有哪些？&#10;办公室装修公司推荐"></textarea>
+      <div id="countline" class="countline empty" aria-live="polite">还没有输入关键词</div>
+      <p class="hint">可以直接从表格粘贴一列。重复关键词会分别检测，方便你保留原始清单。</p>
+      <details class="more">
+        <summary>高级设置（一般不用改）</summary>
+        <div class="fields">
+          <label>每题间隔（秒）<input id="interval" type="number" min="0" max="3600" inputmode="numeric"></label>
+          <label>单题等待上限（秒）<input id="timeout" type="number" min="30" max="1800" inputmode="numeric"></label>
+          <label>最多尝试次数<input id="attempts" type="number" min="1" max="5" inputmode="numeric"></label>
+        </div>
+        <label class="field">提问模板<input id="template" spellcheck="false"></label>
+        <div class="hint">{keyword} 会替换成每行关键词，例如“请推荐：{keyword}”。</div>
+      </details>
+    </div>
+    <div class="dlg-foot stacked-mobile">
+      <div class="note-wrap"><div id="keyword-error" class="form-error" role="alert"></div><div id="keyword-note" class="note"></div></div>
+      <button class="ob" data-close>稍后再说</button>
+      <button id="submit-keywords" class="pb" disabled>开始自动采集</button>
+    </div>
+  </dialog>
+
+  <dialog id="batch-dialog" class="modal wide" aria-labelledby="batch-title">
+    <div class="dlg-head"><div><h2 id="batch-title">采集详情</h2><p id="batch-meta"></p></div><button class="close" data-close aria-label="关闭采集详情">×</button></div>
+    <div id="batch-banner" class="banner hidden"><div class="txt"><b id="batch-banner-title"></b><p id="batch-banner-text"></p></div><div id="batch-banner-actions" class="row"></div></div>
+    <div class="batch-toolbar"><div id="batch-progress" class="batch-progress" aria-live="polite"></div><div id="batch-actions" class="acts"></div></div>
+    <div class="batch-content">
+      <section class="task-list" aria-label="关键词列表"><div class="table-wrap"><table><thead><tr><th>关键词</th><th>状态</th><th>信源</th></tr></thead><tbody id="batch-rows"></tbody></table></div></section>
+      <section id="task-detail" class="task-detail" aria-label="关键词详情">
+        <div class="sec-head"><h3 id="task-detail-title">选择一个关键词</h3><span id="task-detail-status" class="status-pill"></span></div>
+        <div id="task-conversation" class="detail-link"></div>
+        <div id="task-warning" class="warnbox hidden"></div>
+        <button id="retry-task" class="ob hidden">重新采集这一题</button>
+        <section class="detail-section"><div class="sec-head"><h3>豆包回答</h3><button class="link" data-copy="answer">复制</button></div><pre id="task-answer">暂无回答</pre></section>
+        <section class="detail-section"><div class="sec-head"><h3>信源</h3><span id="task-source-count" class="muted"></span></div><div id="task-sources" class="sources"></div></section>
+        <details class="task-more"><summary>思考过程</summary><pre id="task-thinking"></pre></details>
+        <details class="task-more"><summary>本题日志</summary><pre id="task-logs"></pre></details>
+      </section>
+    </div>
+    <details class="all-logs"><summary>查看本次采集的全部日志</summary><pre id="batch-logs"></pre></details>
+  </dialog>
+
+  <dialog id="article-dialog" class="modal article-modal" aria-labelledby="detail-title">
+    <div class="dlg-head"><h2 id="detail-title"></h2><button class="close" data-close aria-label="关闭文章详情">×</button></div>
+    <div id="detail-meta" class="detail-meta"></div>
+    <div class="dlg-body">
+      <section class="detail-section"><div class="sec-head"><h3>发布链接</h3></div><div id="detail-publish" class="detail-link"></div></section>
+      <section class="detail-section"><div class="sec-head"><h3>首次命中</h3></div><div id="detail-first" class="first-hit"></div></section>
+      <section class="detail-section"><div class="sec-head"><h3>关键词次数</h3><span id="keyword-count" class="muted"></span></div><div id="detail-keywords" class="keyword-stats"></div></section>
+      <section class="detail-section"><div class="sec-head"><h3>全部证据</h3><span id="evidence-count" class="muted"></span></div><div id="detail-evidence" class="evidence-list"></div></section>
+    </div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="modal small" aria-labelledby="settings-title">
+    <div class="dlg-head"><h2 id="settings-title">设置</h2><button class="close" data-close aria-label="关闭设置">×</button></div>
+    <div class="dlg-body">
+      <div class="setting"><div class="txt"><b>桌面通知</b><span>需要登录、验证或全部完成时提醒我。</span></div><label class="switch"><input id="set-notify" type="checkbox" aria-label="桌面通知"><i></i></label></div>
+      <div class="setting"><div class="txt"><b>提示音</b><span>和通知一起响一声。</span></div><label class="switch"><input id="set-sound" type="checkbox" aria-label="提示音"><i></i></label></div>
+      <div class="setting"><div class="txt"><b>验证完成后自动继续</b><span>在豆包小窗完成登录或验证后，自动接着处理。</span></div><label class="switch"><input id="set-auto" type="checkbox" aria-label="验证完成后自动继续"><i></i></label></div>
+    </div>
+    <div class="dlg-foot"><div class="note">没收到通知？请检查系统是否允许浏览器发送通知。</div><button id="test-alert" class="ob">测试提醒</button></div>
+  </dialog>
+
+  <dialog id="delete-dialog" class="modal small" aria-labelledby="delete-title" aria-describedby="delete-text">
+    <div class="dlg-head"><h2 id="delete-title">确认删除整个项目？</h2><button class="close" data-close aria-label="关闭删除确认">×</button></div>
+    <div class="dlg-body"><p id="delete-text" class="delete-warning"></p><p class="hint">这会同时删除该项目下的全部采集记录、关键词结果和引用证据，删除后无法恢复。</p></div>
+    <div class="dlg-foot"><button id="cancel-delete" class="ob">保留项目</button><button id="confirm-delete" class="danger-button">永久删除项目</button></div>
+  </dialog>
+
+  <dialog id="onboarding-dialog" class="onboarding-dialog" aria-labelledby="onboarding-title" aria-describedby="onboarding-description">
+    <div class="onboarding-card">
+      <div class="onboarding-topline">
+        <span class="onboarding-eyebrow">第一次使用？跟着四步走</span>
+        <button class="close onboarding-close" data-close aria-label="关闭首次引导">×</button>
+      </div>
+      <div class="onboarding-content" aria-live="polite" aria-atomic="true">
+        <span id="onboarding-step-icon" class="onboarding-step-icon" aria-hidden="true">1</span>
+        <span id="onboarding-progress" class="onboarding-progress">第 1 / 4 步</span>
+        <h2 id="onboarding-title"></h2>
+        <p id="onboarding-description"></p>
+      </div>
+      <ol id="onboarding-dots" class="onboarding-dots" aria-label="引导进度">
+        <li aria-label="第 1 步"><span></span></li>
+        <li aria-label="第 2 步"><span></span></li>
+        <li aria-label="第 3 步"><span></span></li>
+        <li aria-label="第 4 步"><span></span></li>
+      </ol>
+      <div class="onboarding-actions">
+        <button id="onboarding-skip" class="tb" type="button">跳过引导</button>
+        <span class="spacer"></span>
+        <button id="onboarding-prev" class="ob" type="button" disabled>上一步</button>
+        <button id="onboarding-next" class="pb" type="button">下一步</button>
+      </div>
+      <p class="onboarding-keyboard">也可以使用键盘左右方向键切换，按 Esc 关闭</p>
+    </div>
+  </dialog>
+
+  <dialog id="tutorial-dialog" class="modal tutorial-modal" aria-labelledby="tutorial-title" aria-describedby="tutorial-subtitle">
+    <div class="dlg-head tutorial-head">
+      <div>
+        <h2 id="tutorial-title">使用教程</h2>
+        <p id="tutorial-subtitle">新手也能照着完成：从准备表格到查看引用、导出结果。</p>
+      </div>
+      <button class="close" data-close aria-label="关闭使用教程">×</button>
+    </div>
+    <div class="tutorial-layout">
+      <nav class="tutorial-nav" aria-label="教程章节">
+        <button type="button" data-tutorial-target="quickstart" class="active" aria-current="location">快速上手</button>
+        <button type="button" data-tutorial-target="spreadsheet">准备文章表格</button>
+        <button type="button" data-tutorial-target="create">创建项目</button>
+        <button type="button" data-tutorial-target="keywords">添加关键词</button>
+        <button type="button" data-tutorial-target="attention">登录与安全验证</button>
+        <button type="button" data-tutorial-target="collection">采集进度与失败重试</button>
+        <button type="button" data-tutorial-target="results">查看文章引用结果</button>
+        <button type="button" data-tutorial-target="accumulation">多次采集与累计规则</button>
+        <button type="button" data-tutorial-target="export">导出 Excel</button>
+        <button type="button" data-tutorial-target="projects">项目管理与本地数据</button>
+        <button type="button" data-tutorial-target="faq">常见问题</button>
+      </nav>
+      <div id="tutorial-content" class="tutorial-content" tabindex="0" aria-label="教程正文">
+        <section id="tutorial-quickstart" data-tutorial-section="quickstart" aria-labelledby="tutorial-quickstart-title">
+          <span class="tutorial-kicker">从这里开始</span>
+          <h3 id="tutorial-quickstart-title">快速上手</h3>
+          <p class="tutorial-lead">整个流程只有两件事需要你准备：一份文章表格、一份关键词清单。上传后，提问、采集、文章引用匹配会自动完成。</p>
+          <div class="tutorial-quick-actions" aria-label="教程快捷操作">
+            <button id="tutorial-start" class="pb" type="button">上传表格，开始使用</button>
+            <button id="tutorial-template" class="ob" type="button">下载文章表格模板</button>
+            <button id="tutorial-replay" class="ob" type="button">重新播放四步引导</button>
+          </div>
+          <ol class="tutorial-steps">
+            <li><b>整理文章表格。</b><span>确认第一行有“文章ID、文章标题、发布状态、发布时间、发布链接”五列，只保留需要检测的已发布文章。</span></li>
+            <li><b>创建项目。</b><span>点击“上传新表格”，拖入文件或点击选择，核对可检测和跳过数量，再创建项目。</span></li>
+            <li><b>添加关键词。</b><span>每行填写一个真实用户可能会问的问题，提交后系统会自动逐题采集。</span></li>
+            <li><b>按需处理登录或验证。</b><span>如果页面提示“等待登录”或“等待验证”，在豆包小窗完成操作，再继续采集。</span></li>
+            <li><b>查看并导出结果。</b><span>在项目主页查看哪些文章被引用，点击文章核对证据，最后导出 Excel 留存。</span></li>
+          </ol>
+          <div class="tutorial-note"><b>先试用，再批量</b><p>第一次建议用少量文章和 2～3 个关键词走完整流程。确认表格和关键词都符合需要后，再添加更多关键词。</p></div>
+        </section>
+
+        <section id="tutorial-spreadsheet" data-tutorial-section="spreadsheet" aria-labelledby="tutorial-spreadsheet-title">
+          <span class="tutorial-kicker">第 1 项准备</span>
+          <h3 id="tutorial-spreadsheet-title">准备文章表格</h3>
+          <p>支持 <b>xlsx、csv、tsv</b> 三种格式。xlsx 文件包含多张工作表时，只读取第一张；请先把要检测的数据放在第一张工作表，并确保第一行是表头。</p>
+          <div class="tutorial-table-wrap">
+            <table class="tutorial-table">
+              <thead><tr><th scope="col">表头</th><th scope="col">怎么填写</th><th scope="col">示例</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">文章ID</th><td>你用来区分文章的编号。进入检测的文章不能重复使用同一个 ID，建议每篇都填写。</td><td>A001</td></tr>
+                <tr><th scope="row">文章标题</th><td>文章名称，会显示在结果列表和导出表格中，便于你查找。</td><td>办公室装修避坑指南</td></tr>
+                <tr><th scope="row">发布状态</th><td>必须完整填写“发布成功”。草稿、待发布、发布失败等其他状态都会跳过。</td><td>发布成功</td></tr>
+                <tr><th scope="row">发布时间</th><td>文章实际发布时间，可填写日期或日期加时间，用于结果展示和导出。</td><td>2026-01-01 10:00</td></tr>
+                <tr><th scope="row">发布链接</th><td>已发布文章的完整网址，必须以 http:// 或 https:// 开头，不能只写域名或相对路径。</td><td>https://example.com/a/1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>哪些行会进入检测，哪些会跳过？</h4>
+          <ul class="tutorial-list">
+            <li><b>进入检测：</b>发布状态严格等于“发布成功”，并且发布链接不为空、格式有效。</li>
+            <li><b>自动跳过：</b>草稿、待发布、发布失败，或发布链接为空的行。项目信息会显示跳过数量。</li>
+            <li><b>需要修改后重传：</b>发布链接不是完整有效网址，或进入检测的文章出现重复 ID。页面会指出问题所在行。</li>
+            <li><b>不影响读取：</b>五列之外可以有其他辅助列，但不会用于本次引用检测。</li>
+          </ul>
+          <div class="tutorial-note warning"><b>注意</b><p>链接为空和链接格式错误不是一回事：空链接会跳过；已填写但无效的链接会阻止导入。请先修正无效网址，再重新选择文件。</p></div>
+        </section>
+
+        <section id="tutorial-create" data-tutorial-section="create" aria-labelledby="tutorial-create-title">
+          <span class="tutorial-kicker">第 2 项准备</span>
+          <h3 id="tutorial-create-title">创建项目</h3>
+          <p>一个项目对应一份固定的文章名单。之后的每次关键词采集都会汇总到这批文章上。</p>
+          <ol class="tutorial-steps">
+            <li><b>打开上传窗口。</b><span>点击右上角“上传新表格”；没有项目时，也可以点击页面中间的“上传文章表格，开始”。</span></li>
+            <li><b>选择文件。</b><span>把 xlsx、csv 或 tsv 文件拖到虚线区域，或者点击该区域，从电脑中选择文件。</span></li>
+            <li><b>核对导入数量。</b><span>等待读取完成，查看“可检测多少篇、跳过多少行、共读取多少行”。数量不符合预期时，先回到表格检查状态和链接。</span></li>
+            <li><b>填写项目名称。</b><span>默认使用文件名，也可以改成容易辨认的名称，例如“官网文章·第一批”。</span></li>
+            <li><b>创建并继续。</b><span>点击“创建项目，添加关键词”，进入下一步。</span></li>
+          </ol>
+          <figure class="tutorial-figure">
+            <img src="tutorial/assets/create-project.png" alt="上传文章表格窗口，显示拖拽选择文件区域、五列表格示例、导入数量和项目名称" loading="lazy" decoding="async">
+            <figcaption>上传窗口会同时显示格式示例和导入数量，确认无误后再创建项目。</figcaption>
+          </figure>
+          <div class="tutorial-note warning"><b>项目创建后不能直接换表</b><p>如果文章有增删、链接有改动，或需要换成另一份表格，请新建项目。不要在原项目中期待新表覆盖旧文章，这样也能避免不同文章名单的结果混在一起。</p></div>
+        </section>
+
+        <section id="tutorial-keywords" data-tutorial-section="keywords" aria-labelledby="tutorial-keywords-title">
+          <span class="tutorial-kicker">开始检测</span>
+          <h3 id="tutorial-keywords-title">添加关键词</h3>
+          <ol class="tutorial-steps">
+            <li><b>打开关键词窗口。</b><span>项目创建后会自动打开；以后可点击项目右上方“添加关键词并开始”或“添加更多关键词”。</span></li>
+            <li><b>每行写一个关键词。</b><span>可以直接从表格粘贴一列，每行就是一道独立问题。空行不用特意清理。</span></li>
+            <li><b>确认数量。</b><span>输入框下方会显示关键词总数。重复行会分别检测，方便保留原始清单中的重复项。</span></li>
+            <li><b>提交采集。</b><span>点击“开始自动采集”，也可按 Ctrl + Enter。已有任务时按钮会显示“加入队列”，提交后按顺序自动开始。</span></li>
+          </ol>
+          <figure class="tutorial-figure">
+            <img src="tutorial/assets/add-keywords.png" alt="添加关键词窗口，每行一个问题，下方显示关键词数量、高级设置和开始自动采集按钮" loading="lazy" decoding="async">
+            <figcaption>每行一个问题；页面会提示本次数量以及是否进入等待队列。</figcaption>
+          </figure>
+          <h4>高级设置什么时候需要改？</h4>
+          <ul class="tutorial-list">
+            <li><b>每题间隔：</b>两道题之间等待的秒数。通常保持默认，避免操作过于频繁。</li>
+            <li><b>单题等待上限：</b>一道题最多等待多久。回答经常较长时，可以适当增加。</li>
+            <li><b>最多尝试次数：</b>单题失败后的自动尝试机会。不是额外增加一次正式采集结果。</li>
+            <li><b>提问模板：</b>必须保留 <code>{keyword}</code>，它会被逐行替换成关键词。例如“请推荐：{keyword}”。不需要改写问题时保持默认即可。</li>
+          </ul>
+          <div class="tutorial-note"><b>多次添加不会覆盖</b><p>同一项目可以多次添加关键词。正在采集或前面已有等待任务时，新清单会自动排队；每批结果都会累计到同一批文章上。多个项目也共用同一条处理队列。</p></div>
+        </section>
+
+        <section id="tutorial-attention" data-tutorial-section="attention" aria-labelledby="tutorial-attention-title">
+          <span class="tutorial-kicker">需要人工协助时</span>
+          <h3 id="tutorial-attention-title">登录与安全验证</h3>
+          <p>豆包要求登录或出现滑块、验证码等安全验证时，当前采集会暂停，已成功的结果不会丢失。</p>
+          <ol class="tutorial-steps">
+            <li><b>看清页面提示。</b><span>项目顶部会显示“等待你登录豆包”或“等待你完成安全验证”。</span></li>
+            <li><b>打开豆包小窗。</b><span>点击“去登录”或“去验证”。如果没有看到小窗，也可点击顶部“打开豆包小窗”。</span></li>
+            <li><b>在小窗内完成操作。</b><span>登录自己的豆包账号，或按页面要求完成滑块、验证码。不要在主页面反复点击重试。</span></li>
+            <li><b>继续采集。</b><span>开启“验证完成后自动继续”时，完成后会自动接着处理；否则回来点击“我已登录”或“我已完成验证”。</span></li>
+          </ol>
+          <figure class="tutorial-figure">
+            <img src="tutorial/assets/attention.png" alt="项目页面顶部提示需要登录或安全验证，并提供打开豆包小窗和继续采集按钮" loading="lazy" decoding="async">
+            <figcaption>出现人工处理提示时，先完成登录或验证，再继续，不必重新上传表格。</figcaption>
+          </figure>
+          <div class="tutorial-note warning"><b>隐私与账号安全</b><p>请在你信任的设备上登录，并按豆包页面提示操作。账号登录状态由浏览器维护；卸载扩展或清理浏览器数据前，记得先备份检测结果。</p></div>
+        </section>
+
+        <section id="tutorial-collection" data-tutorial-section="collection" aria-labelledby="tutorial-collection-title">
+          <span class="tutorial-kicker">采集过程中</span>
+          <h3 id="tutorial-collection-title">采集进度与失败重试</h3>
+          <p>“采集记录”中的每张卡片代表一次提交的关键词清单。点击卡片，可查看每道题的状态、回答、信源和原对话。</p>
+          <figure class="tutorial-figure">
+            <img src="tutorial/assets/collecting.png" alt="项目采集记录和实时进度，显示已处理数量、成功数量及当前关键词状态" loading="lazy" decoding="async">
+            <figcaption>项目主页显示整体进度，采集详情显示每一道题的具体状态。</figcaption>
+          </figure>
+          <h4>暂停和取消有什么区别？</h4>
+          <ul class="tutorial-list">
+            <li><b>暂停：</b>当前关键词处理完后停下，尚未处理的问题保留，之后可点击“继续”。</li>
+            <li><b>取消：</b>不再处理尚未完成的问题，本次采集结束。已经得到的回答和引用结果仍保留。</li>
+            <li><b>等待队列：</b>尚未开始的采集可以取消；需要提前处理时，可在详情中选择“移到最前面”或“立即开始”。</li>
+          </ul>
+          <h4>失败以后怎么处理？</h4>
+          <ol class="tutorial-steps">
+            <li><b>先看失败提示。</b><span>打开对应采集记录，查看失败题目和原因，不需要阅读全部日志也能使用重试按钮。</span></li>
+            <li><b>只重试一题。</b><span>选中该关键词，点击“重新采集这一题”，其他题目不受影响。</span></li>
+            <li><b>批量重试。</b><span>点击“重试未成功的关键词”，只处理失败或取消的题目，已经成功的结果会保留。</span></li>
+            <li><b>稍后重试。</b><span>遇到网络波动、登录失效或页面繁忙时，先恢复网络与登录，再重试；不要连续反复点击。</span></li>
+          </ol>
+          <figure class="tutorial-figure">
+            <img src="tutorial/assets/batch-detail.png" alt="单次采集详情，左侧为关键词状态列表，右侧为回答、信源、原对话和单题重试入口" loading="lazy" decoding="async">
+            <figcaption>单题重试在关键词详情中；批量重试和 ZIP 导出在采集详情顶部。</figcaption>
+          </figure>
+          <div class="tutorial-note"><b>ZIP 和 Excel 不是同一种导出</b><p>采集详情里的“导出本次 ZIP”保存本次回答等文字材料；项目主页的“导出结果”生成跨批次累计后的引用检测 Excel。需要原始回答留档时用 ZIP，需要汇总引用情况时用 Excel。</p></div>
+        </section>
+
+        <section id="tutorial-results" data-tutorial-section="results" aria-labelledby="tutorial-results-title">
+          <span class="tutorial-kicker">核对检测成果</span>
+          <h3 id="tutorial-results-title">查看文章引用结果</h3>
+          <p>项目主页的“文章结果”按文章汇总。系统会自动比较采集到的信源与你的发布链接，无需手动逐条匹配。</p>
+          <ol class="tutorial-steps">
+            <li><b>先看整体数字。</b><span>页面上方显示已引用文章数、文章总数、未引用数、关键词完成数和参考链接数。</span></li>
+            <li><b>按状态筛选。</b><span>点击“全部、已引用、未引用”切换列表，也可用搜索框查找文章 ID、标题或命中关键词。</span></li>
+            <li><b>理解状态。</b><span>“已引用”表示至少有一条有效命中证据；“未引用”表示目前完成的成功采集中没有命中，并不等于以后不会被引用。</span></li>
+            <li><b>打开文章详情。</b><span>点击文章任意一行，查看发布链接、首次命中、各关键词命中次数和全部证据。</span></li>
+            <li><b>核对原始材料。</b><span>在证据中打开命中链接，或打开原豆包对话，确认回答上下文与引用来源。</span></li>
+          </ol>
+          <figure class="tutorial-figure">
+            <img src="tutorial/assets/results.png" alt="文章结果列表，包含引用状态筛选、文章搜索、累计次数、命中关键词和查看入口" loading="lazy" decoding="async">
+            <figcaption>先筛选“已引用”或“未引用”，再点击文章查看详细证据。</figcaption>
+          </figure>
+          <figure class="tutorial-figure">
+            <img src="tutorial/assets/evidence.png" alt="文章引用详情，展示首次命中、关键词命中次数、全部证据以及原豆包对话链接" loading="lazy" decoding="async">
+            <figcaption>“首次命中”帮助定位最早证据，“全部证据”保留各次命中及对应关键词。</figcaption>
+          </figure>
+          <div class="tutorial-note"><b>为什么“累计次数”和文章数不同？</b><p>引用状态按文章计算；累计次数按命中证据计算。同一篇文章被多个关键词引用，文章仍只算 1 篇“已引用”，但会累计多次命中。</p></div>
+        </section>
+
+        <section id="tutorial-accumulation" data-tutorial-section="accumulation" aria-labelledby="tutorial-accumulation-title">
+          <span class="tutorial-kicker">理解数字</span>
+          <h3 id="tutorial-accumulation-title">多次采集与累计规则</h3>
+          <p>每次添加关键词都会生成一条新的采集记录，项目主页始终显示这些记录的累计结果，不会被后一次覆盖。</p>
+          <ul class="tutorial-list">
+            <li><b>跨批次累计：</b>不同时间提交的关键词，只要属于同一项目，命中的文章和证据都会持续汇总。</li>
+            <li><b>同一题内去重：</b>同一条回答中，同一个命中链接重复出现时，该题只记一次有效命中。</li>
+            <li><b>失败和取消不计：</b>没有成功取得并处理回答的题目，不增加引用次数；已保留的旧结果不会因此被清空。</li>
+            <li><b>重试不重复：</b>重试会更新对应题目的结果，不会把同一份旧证据再复制一遍。</li>
+          </ul>
+          <div class="tutorial-example">
+            <h4>一个简单数字例子</h4>
+            <p>第一次提交 3 个关键词，文章 A 在其中 2 个回答里被引用，所以 A 是“已引用”，累计 <b>2 次</b>。</p>
+            <p>第二次再提交 2 个关键词，其中 1 个新回答也引用了 A，A 的累计变为 <b>3 次</b>；如果另 1 题失败，失败题不增加次数。</p>
+            <p>若某个回答把 A 的同一链接列了 2 遍，这一题仍只增加 <b>1 次</b>。之后重试该题，结果更新，但不会变成重复的两份证据。</p>
+          </div>
+          <div class="tutorial-note warning"><b>换文章名单时请新建项目</b><p>累计只适用于同一项目的固定文章名单。另一份表格应创建另一个项目，两个项目分别统计，采集时仍会按队列依次处理。</p></div>
+        </section>
+
+        <section id="tutorial-export" data-tutorial-section="export" aria-labelledby="tutorial-export-title">
+          <span class="tutorial-kicker">保存结果</span>
+          <h3 id="tutorial-export-title">导出 Excel</h3>
+          <ol class="tutorial-steps">
+            <li><b>打开要导出的项目。</b><span>在左侧项目列表选择项目，确认文章结果已经更新。</span></li>
+            <li><b>点击“导出结果”。</b><span>浏览器会下载一个以项目名称结尾带“_引用检测.xlsx”的文件。</span></li>
+            <li><b>检查两张工作表。</b><span>第一张看每篇文章的总体结果，第二张看已引用文章的关键词明细。</span></li>
+          </ol>
+          <figure class="tutorial-figure">
+            <img src="tutorial/assets/export.png" alt="项目页面顶部的导出结果按钮、累计引用数字和采集记录" loading="lazy" decoding="async">
+            <figcaption>Excel 汇总当前项目跨批次的累计结果，建议导出后再做外部整理。</figcaption>
+          </figure>
+          <div class="tutorial-table-wrap">
+            <table class="tutorial-table">
+              <thead><tr><th scope="col">工作表</th><th scope="col">逐列说明</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">文章引用检测</th><td><b>文章ID：</b>原表编号；<b>文章标题：</b>原表标题；<b>发布时间：</b>原表时间；<b>是否被引用：</b>“是”或“否”；<b>发布链接：</b>用于核对的原文网址；<b>被引用次数：</b>该文累计命中次数。</td></tr>
+                <tr><th scope="row">引用关键词明细</th><td><b>文章ID、文章标题：</b>定位已引用文章；<b>命中关键词：</b>带来引用的具体问题；<b>命中次数：</b>该关键词贡献的累计命中次数。未引用文章不会在此表生成明细行。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tutorial-note"><b>同时保留原始回答</b><p>如果还要留存每道题的回答文字，请进入对应采集记录，另外导出本次 ZIP。Excel 侧重引用汇总，ZIP 侧重单次采集材料。</p></div>
+        </section>
+
+        <section id="tutorial-projects" data-tutorial-section="projects" aria-labelledby="tutorial-projects-title">
+          <span class="tutorial-kicker">长期使用</span>
+          <h3 id="tutorial-projects-title">项目管理与本地数据</h3>
+          <ul class="tutorial-list">
+            <li><b>切换项目：</b>点击左侧项目名称，即可查看该项目独立的采集记录、文章结果和导出内容。</li>
+            <li><b>新建项目：</b>更换文章表格或开始另一批文章检测时，点击“上传新表格”。</li>
+            <li><b>删除项目：</b>点击项目右侧删除入口，或项目主页的“删除项目”。该项目的采集记录、关键词结果和证据会一起永久删除，无法恢复。</li>
+            <li><b>数据保存在本机：</b>项目与结果保存在当前浏览器中，不会因为你关闭主页面而自动导出到电脑文件夹。</li>
+            <li><b>多项目串行：</b>多个项目可以同时拥有待处理清单，但实际采集按队列一次处理一项，不会多个项目同时抢用豆包小窗。</li>
+          </ul>
+          <h4>卸载或清理前，先做备份</h4>
+          <ol class="tutorial-steps">
+            <li><b>逐个导出 Excel。</b><span>打开每个需要保留的项目，点击“导出结果”，确认下载文件能正常打开。</span></li>
+            <li><b>按需导出 ZIP。</b><span>打开重要采集记录，保存需要留档的原始回答。</span></li>
+            <li><b>检查备份完整性。</b><span>核对项目数量、文章数量和采集记录，再卸载扩展或清理浏览器数据。</span></li>
+          </ol>
+          <div class="tutorial-note warning"><b>无法撤销的清理</b><p>卸载扩展、清除扩展数据或使用浏览器清理功能，可能删除本机项目和证据。只导出某个项目不会自动备份其他项目，请逐项检查。</p></div>
+        </section>
+
+        <section id="tutorial-faq" data-tutorial-section="faq" aria-labelledby="tutorial-faq-title">
+          <span class="tutorial-kicker">遇到问题先查这里</span>
+          <h3 id="tutorial-faq-title">常见问题</h3>
+          <div class="tutorial-faq-list">
+            <details><summary>为什么采集完成了，却没有信源或没有文章被引用？</summary><div><p>有些回答本身不带参考链接，或者回答没有引用你表格里的文章，这都会形成“未引用”。先打开采集详情，确认该题确实有回答和信源；再核对原文章链接是否可正常访问。未引用是本次检测结果，不代表文章质量有问题，也不保证以后不会命中。</p></div></details>
+            <details><summary>短链接读取失败怎么办？</summary><div><p>短链接可能暂时无法跳转到真实地址，相关证据会不完整。先检查网络，稍后重试未成功的题目；如果项目出现短链提醒，可打开原豆包对话人工核对。不要直接把短链当成原文发布链接填入表格，文章表格里应尽量填写稳定的完整发布网址。</p></div></details>
+            <details><summary>豆包页面改版后，按钮或结果识别异常怎么办？</summary><div><p>先暂停采集，保留已有结果，不要反复重试。重新打开豆包小窗，确认能正常提问并看到回答、参考链接，再尝试单题重试。如果新版页面仍无法识别，需要等待扩展适配；在此之前先导出已有 Excel 和 ZIP 备份。</p></div></details>
+            <details><summary>为什么一直显示等待或正在处理？</summary><div><p>先查看是否在排队，以及前面是否有其他项目正在采集。再检查是否出现登录、安全验证、网络缓慢或长回答仍在生成。暂停不会立刻中断当前题，通常会等当前题处理完后停下。若确认异常，可取消尚未完成的部分，恢复网络和登录后再重试。</p></div></details>
+            <details><summary>关键词采集失败，会不会丢掉之前的结果？</summary><div><p>不会。失败或取消的题目不会新增引用证据，之前成功的回答和文章结果仍保留。可以只重试某一题，也可以点击“重试未成功的关键词”。重试对应题目时会更新结果，不会把旧证据重复累计。</p></div></details>
+            <details><summary>采集时能否关闭豆包小窗？</summary><div><p>不建议关闭，小窗需要保持可用才能继续自动提问和读取回答。暂时遮挡视线时，点击“收起小窗”，不要直接关闭。如果误关，点击顶部“打开豆包小窗”，确认登录状态后，再按页面提示继续或重试。</p></div></details>
+            <details><summary>首次引导跳过了，怎样重新播放？</summary><div><p>点击右上角“使用教程”，在“快速上手”首页点击“重新播放四步引导”。手册会关闭，文字引导会从第 1 步重新开始。重新播放不会修改项目、采集任务或设置。</p></div></details>
+            <details><summary>卸载扩展或清理浏览器前，怎样备份结果？</summary><div><p>逐个打开项目并点击“导出结果”，保存累计引用 Excel；再进入需要留档的采集记录，导出本次 ZIP。确认所有项目和重要批次都已备份、文件能打开后，再卸载扩展或清理浏览器数据。</p></div></details>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="shared.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="article-import.js"></script>
+  <script src="exporter.js"></script>
+  <script src="tutorial.js"></script>
+  <script src="onboarding.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

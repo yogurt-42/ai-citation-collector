@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>豆包批量采集</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo"></div>
+    <div class="brand">豆包批量采集</div>
+    <div id="worker-state" class="worker-state"><i></i><span>采集小窗未打开</span></div>
+    <div class="spacer"></div>
+    <button id="open-worker" class="tb">打开采集小窗</button>
+    <button id="open-settings" class="tb">设置</button>
+    <button id="new-task" class="pb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>新建任务</button>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <section class="side-group">
+        <div class="side-head"><span>正在运行</span></div>
+        <div id="running-slot"></div>
+      </section>
+      <section class="side-group">
+        <div class="side-head"><span>排队中</span><span id="queue-count"></span></div>
+        <div id="queue-list"></div>
+        <button id="add-queue" class="add-queue">＋ 添加到队列</button>
+      </section>
+      <section class="side-group">
+        <div class="side-head"><span>历史</span><span id="history-count"></span></div>
+        <div id="history-list"></div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <section id="empty" class="empty hidden">
+        <h2>还没有采集任务</h2>
+        <p>新建一个任务，把要问豆包的提示词每行一条粘进去。任务会在后台小窗里一题一题地跑，跑完会提醒你。</p>
+        <button id="empty-new" class="pb">新建任务</button>
+      </section>
+
+      <section id="view" class="view hidden">
+        <div class="top">
+          <div class="l">
+            <h1 id="title" class="clamp"></h1>
+            <div id="meta" class="sub"></div>
+          </div>
+          <div id="actions" class="acts"></div>
+        </div>
+
+        <div id="banner" class="banner hidden">
+          <div class="txt"><b id="banner-title"></b><p id="banner-text"></p></div>
+          <div id="banner-actions" class="row"></div>
+        </div>
+
+        <div class="prog">
+          <div class="big">
+            <div class="n"><em id="done-num"></em><span id="total-num"></span></div>
+            <div class="kv">
+              <div><b id="kv-success"></b>已完成</div>
+              <div><b id="kv-failed"></b>失败</div>
+              <div><b id="kv-eta"></b>预计剩余</div>
+            </div>
+          </div>
+          <div id="segs"></div>
+          <div id="cur" class="cur hidden">
+            <div class="q clamp"><span id="cur-index"></span><em id="cur-prompt" style="font-style:normal"></em></div>
+            <div id="steps" class="steps"></div>
+          </div>
+        </div>
+
+        <div class="list">
+          <div class="tools">
+            <div id="tabs" style="display:flex;gap:24px"></div>
+            <label class="search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+              <input id="search" type="search" placeholder="搜索提示词或回答">
+            </label>
+          </div>
+          <table><tbody id="rows"></tbody></table>
+          <div class="logline">
+            <b>日志</b><span id="log-last" class="last"></span>
+            <button id="log-toggle" class="link">展开</button>
+            <button id="log-copy" class="link hidden">复制</button>
+          </div>
+          <pre id="log-full" class="logfull hidden"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="new-dialog" class="drawer" aria-labelledby="new-title">
+    <div class="dlg-head"><h2 id="new-title">新建任务</h2><button class="close" data-close aria-label="关闭">×</button></div>
+    <div class="dlg-body">
+      <div class="lab"><span>提示词，每行一条</span><span>Ctrl + Enter 提交</span></div>
+      <textarea id="keywords" class="ta" spellcheck="false" placeholder="例如：&#10;成都黄金回收哪家价格高？&#10;成都奢侈品回收靠谱的店有哪些？"></textarea>
+      <div id="countline" class="countline empty">还没有输入提示词</div>
+      <div class="fields">
+        <label>完成后间隔（秒）<input id="interval" type="number" min="0" max="3600"></label>
+        <label>单题超时（秒）<input id="timeout" type="number" min="30" max="1800"></label>
+        <label>失败重试次数<input id="attempts" type="number" min="1" max="5"></label>
+      </div>
+      <label class="field">任务名称（选填）<input id="task-name" maxlength="80" placeholder="不填就用第一条提示词"></label>
+      <details class="more">
+        <summary>提问模板</summary>
+        <label class="field">模板<input id="template" spellcheck="false"></label>
+        <div class="hint">{keyword} 会被替换成每一行提示词。比如“请推荐：{keyword}”。</div>
+      </details>
+    </div>
+    <div class="dlg-foot">
+      <div id="new-note" class="note"></div>
+      <button class="ob" data-close>取消</button>
+      <button id="submit-new" class="pb">开始采集</button>
+    </div>
+  </dialog>
+
+  <dialog id="task-dialog" class="modal" aria-labelledby="detail-title">
+    <div class="dlg-head"><h2 id="detail-title"></h2><button class="close" data-close aria-label="关闭">×</button></div>
+    <div id="detail-meta" class="detail-meta"></div>
+    <div id="detail-warning" class="warnbox hidden"></div>
+    <div class="dlg-body">
+      <section class="detail-section"><div class="sec-head"><h3>最终回答</h3><button class="link" data-copy="answer">复制</button></div><pre id="detail-answer"></pre></section>
+      <section class="detail-section"><div class="sec-head"><h3>信源</h3><span id="source-count" class="muted" style="font-size:12px"></span></div><div id="detail-sources" class="sources"></div></section>
+      <section class="detail-section"><div class="sec-head"><h3>思考过程</h3><button class="link" data-copy="thinking">复制</button></div><pre id="detail-thinking"></pre></section>
+    </div>
+    <div id="detail-foot" class="dlg-foot hidden"><button id="retry-task" class="ob">重新采集这一题</button></div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="modal small" aria-labelledby="settings-title">
+    <div class="dlg-head"><h2 id="settings-title">设置</h2><button class="close" data-close aria-label="关闭">×</button></div>
+    <div class="dlg-body">
+      <div class="setting"><div class="txt"><b>桌面通知</b><span>遇到人工验证、需要登录、任务跑完时弹出系统通知。</span></div><label class="switch"><input id="set-notify" type="checkbox"><i></i></label></div>
+      <div class="setting"><div class="txt"><b>提示音</b><span>和通知一起响一声。</span></div><label class="switch"><input id="set-sound" type="checkbox"><i></i></label></div>
+      <div class="setting"><div class="txt"><b>验证完成后自动继续</b><span>你在采集小窗里完成验证或登录后，自动从当前题接着跑，不用回来点按钮。</span></div><label class="switch"><input id="set-auto" type="checkbox"><i></i></label></div>
+    </div>
+    <div class="dlg-foot">
+      <div class="note">没收到通知？检查系统设置里是否允许 Chrome 发送通知。</div>
+      <button id="test-alert" class="ob">测试提醒</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="shared.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

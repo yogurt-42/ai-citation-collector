@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "豆包采集匹配",
+  "version": "1.1.1",
+  "description": "一次上传文章表格建立项目，后台串行采集豆包结果并自动累计文章引用证据。",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabs", "windows", "storage", "unlimitedStorage", "alarms", "downloads", "scripting", "notifications", "offscreen"],
+  "host_permissions": [
+    "https://www.doubao.com/*",
+    "https://doubao.com/*",
+    "https://v.douyin.com/*",
+    "https://*.douyin.com/*",
+    "https://*.iesdouyin.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "豆包采集匹配",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.doubao.com/chat/*", "https://doubao.com/chat/*"],
+      "js": ["shared.js", "page-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.doubao.com/chat/*", "https://doubao.com/chat/*"],
+      "js": ["shared.js", "selectors.js", "extractor.js", "content.js"],
+      "run_at": "document_idle",
+      "world": "ISOLATED"
+    }
+  ]
+}

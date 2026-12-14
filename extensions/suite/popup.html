@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>豆包采集匹配</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+  <header class="popup-head">
+    <div class="logo" aria-hidden="true"></div>
+    <div class="brand">豆包采集匹配</div>
+    <div id="worker-state" class="worker-state"><i></i><span>读取中</span></div>
+  </header>
+  <main class="popup-body">
+    <div id="p-error" class="p-error hidden" role="alert"></div>
+    <section id="p-empty" class="p-empty hidden">
+      <b>还没有文章检测项目</b>
+      <p>打开工作台，上传文章表格并添加关键词，就能自动采集和整理引用结果。</p>
+    </section>
+
+    <section id="p-live" class="hidden">
+      <div id="p-banner" class="banner hidden">
+        <b id="p-banner-title"></b>
+        <p id="p-banner-text"></p>
+        <div class="row"><button id="p-verify" class="dark-link">去处理</button><button id="p-resolved" class="dark-link quiet">我已完成</button></div>
+      </div>
+      <div id="p-status" class="p-status" aria-live="polite"></div>
+      <div class="p-num"><b id="p-cited">0</b><span id="p-total">/ 0</span></div>
+      <div class="p-caption">已引用 / 文章总数</div>
+      <div id="p-bar" class="bar p-bar" role="progressbar" aria-label="最近项目关键词处理进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="p-bar-fill"></i></div>
+      <div id="p-title" class="p-title clamp"></div>
+      <div id="p-meta" class="p-meta"></div>
+      <div id="p-stats" class="p-queue"></div>
+    </section>
+
+    <div class="p-actions"><button id="p-new" class="ob">添加关键词</button><button id="p-open" class="pb">打开工作台</button></div>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
